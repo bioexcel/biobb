@@ -25,12 +25,26 @@ encode that package's conventions (quote style, staging, container support). Fal
   `main = ToolName.get_main(tool_name, "<short description>")` + `if __name__ == "__main__": main()`.
 - `__init__`: `super().__init__(properties)`, `self.locals_var_dict = locals().copy()`,
   `self.io_dict = {"in": {...}, "out": {...}}`, one `properties.get(...)` per property
-  (including `binary_path` for wrapped executables), then `self.check_init(properties)`
-  (older packages: `check_properties` + `check_arguments`).
-- `launch()` decorated with `@launchlogger`: `check_restart()` → `stage_files()` → build
-  `self.cmd` as a list from `self.stage_io_dict["in"][...]` and `self.io_dict["out"][...]`
-  → `run_biobb()` → `copy_to_host()` → `remove_tmp_files()` →
+  (including `binary_path` for wrapped executables). No checks here: `launch()` calls
+  `check_properties()` and `check_arguments()` (unknown properties, input files, output
+  folders) with the logs open.
+- `run()`, with no decorator: build `self.cmd` as a list from `self.stage_io_dict["in"][...]`
+  and `self.io_dict["out"][...]` → `run_biobb()` → `copy_to_host()` → `remove_tmp_files()` →
   `check_arguments(output_files_created=True, raise_exception=False)` → `return self.return_code`.
+- Never define `launch()`, import `launchlogger`, nor call `check_restart()` or
+  `stage_files()` in `run()` (changed in biobb_common 5.4.0). `BiobbObject.launch()` is final:
+  it opens the logs, calls `check_properties()` → `check_arguments()` → `check_restart()`
+  (returns 0 if skipped) → `prepare()` → `stage_files()` → `run()`, records the provenance and
+  closes the logs. A block that overrides it raises a `TypeError` on import.
+- Optional `prepare(self)`, called before the files are staged:
+  - check the values of the properties (not the paths: `check_arguments()` already checks
+    that the inputs and the directories of the outputs exist and warns about extensions
+    that are not in the docstring; no list of formats in `common.py`);
+  - create files that must be staged with the inputs and add them to `self.io_dict["in"]`
+    (ie: `self.io_dict["in"]["stdin_file_path"] = fu.create_stdin_file(...)`).
+- A block that does not use the sandbox (ie: pure Python) defines an empty `stage_files()`.
+- A method that logs outside `run()` (ie: called by `__init__`) does it inside
+  `with self.open_logs():`.
 - Log each decision with `fu.log(msg, self.out_log, self.global_log)`.
 
 ### The docstring is the contract
