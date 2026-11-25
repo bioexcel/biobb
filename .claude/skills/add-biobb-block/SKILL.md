@@ -23,11 +23,19 @@ encode that package's conventions (quote style, staging, container support). Fal
 - Class `ToolName(BiobbObject)`; module-level function `tool_name(...)` returning
   `ToolName(**dict(locals())).launch()`; then `tool_name.__doc__ = ToolName.__doc__` and
   `main = ToolName.get_main(tool_name, "<short description>")` + `if __name__ == "__main__": main()`.
-- `__init__`: `super().__init__(properties)`, `self.locals_var_dict = locals().copy()`,
-  `self.io_dict = {"in": {...}, "out": {...}}`, one `properties.get(...)` per property
-  (including `binary_path` for wrapped executables). No checks here: `launch()` calls
-  `check_properties()` and `check_arguments()` (unknown properties, input files, output
-  folders) with the logs open.
+- `__init__(self, <files>, properties: Optional[dict] = None, **kwargs)`: its first statement is
+  `super().__init__(**locals())`, which builds `self.io_dict` from the arguments documented as
+  input/output and sets one attribute per documented property with the default of the docstring
+  (`self.<property>`, also `binary_path`; biobb_common 5.4.0). So the docstring default must be the
+  real one, as a Python literal (`("gmx")`, `(None)`, `([1, 2])`; `(gmx)` raises a ValueError).
+  After it, only what is specific to the block: values computed from the properties
+  (`self.maxwarn = str(self.maxwarn)`), an argument kept out of the io_dict
+  (`self.input_top_zip_path = self.io_dict["in"].pop("input_top_zip_path")`), undocumented
+  properties (`self.properties.get(...)`, with the global properties). No
+  `properties = properties or {}`, `locals_var_dict`, io_dict literal, `properties.get()` of
+  documented properties or `self.properties = properties`. A block with nothing specific keeps the
+  signature and that call. No checks here: `launch()` calls `check_properties()` and
+  `check_arguments()` (unknown properties, input files, output folders) with the logs open.
 - `run(self) -> None`, with no decorator: build `self.cmd` as a list from `self.stage_io_dict["in"][...]`
   and `self.io_dict["out"][...]` → `run_biobb()`, and add the temporary files of the block to
   `self.tmp_files`. It returns nothing: `run_biobb()` sets `self.return_code`, and a block that
