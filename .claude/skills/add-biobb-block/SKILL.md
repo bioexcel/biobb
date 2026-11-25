@@ -28,14 +28,22 @@ encode that package's conventions (quote style, staging, container support). Fal
   (including `binary_path` for wrapped executables). No checks here: `launch()` calls
   `check_properties()` and `check_arguments()` (unknown properties, input files, output
   folders) with the logs open.
-- `run()`, with no decorator: build `self.cmd` as a list from `self.stage_io_dict["in"][...]`
-  and `self.io_dict["out"][...]` → `run_biobb()` → `copy_to_host()` → `remove_tmp_files()` →
-  `check_arguments(output_files_created=True, raise_exception=False)` → `return self.return_code`.
-- Never define `launch()`, import `launchlogger`, nor call `check_restart()` or
-  `stage_files()` in `run()` (changed in biobb_common 5.4.0). `BiobbObject.launch()` is final:
+- `run(self) -> None`, with no decorator: build `self.cmd` as a list from `self.stage_io_dict["in"][...]`
+  and `self.io_dict["out"][...]` → `run_biobb()`, and add the temporary files of the block to
+  `self.tmp_files`. It returns nothing: `run_biobb()` sets `self.return_code`, and a block that
+  fails without a command sets it (`self.return_code = 1; return`).
+- Never define `launch()`, import `launchlogger`, call `check_restart()`, `stage_files()`,
+  `copy_to_host()`, `remove_tmp_files()` or the final `check_arguments()` in `run()`, nor return
+  a value from `run()` (changed in biobb_common 5.4.0). `BiobbObject.launch()` is final:
   it opens the logs, calls `check_properties()` → `check_arguments()` → `check_restart()`
-  (returns 0 if skipped) → `prepare()` → `stage_files()` → `run()`, records the provenance and
-  closes the logs. A block that overrides it raises a `TypeError` on import.
+  (returns 0 if skipped) → `prepare()` → `stage_files()` → `run()` → `copy_to_host()` →
+  `process_outputs()` → `remove_tmp_files()` → `check_arguments(output_files_created=True,
+  raise_exception=False)`, also after an early `return`, records the provenance, closes the logs
+  and returns `self.return_code`. If a step raises, nothing is copied nor
+  removed: the sandbox is kept for debugging and listed in the log.
+- Optional `process_outputs(self)`, called after the outputs are copied to the host
+  (`self.io_dict["out"]`) with the sandbox still there, also when the command failed (check
+  `self.return_code`): work on the outputs, ie: zip the topology or fix an output.
 - Optional `prepare(self)`, called before the files are staged:
   - check the values of the properties (not the paths: `check_arguments()` already checks
     that the inputs and the directories of the outputs exist and warns about extensions
