@@ -37,13 +37,15 @@ encode that package's conventions (quote style, staging, container support). Fal
   a value from `run()` (changed in biobb_common 5.4.0). `BiobbObject.launch()` is final:
   it opens the logs, calls `check_properties()` → `check_arguments()` → `check_restart()`
   (returns 0 if skipped) → `prepare()` → `stage_files()` → `run()` → `copy_to_host()` →
-  `process_outputs()` → `remove_tmp_files()` → `check_arguments(output_files_created=True,
+  `remove_tmp_files()` → `check_arguments(output_files_created=True,
   raise_exception=False)`, also after an early `return`, records the provenance, closes the logs
   and returns `self.return_code`. If a step raises, nothing is copied nor
   removed: the sandbox is kept for debugging and listed in the log.
-- Optional `process_outputs(self)`, called after the outputs are copied to the host
-  (`self.io_dict["out"]`) with the sandbox still there, also when the command failed (check
-  `self.return_code`): work on the outputs, ie: zip the topology or fix an output.
+- Python code of `run()` that reads or writes the staged files (ie: zip the topology, fix an
+  output) uses `self.sandbox_file("<argument>")`, their path on the host: the paths of
+  `self.stage_io_dict` are the ones of the command (`/data/<name>` in a container, a file name
+  with `chdir_sandbox`). Outputs written there are copied to the host by `launch()`; never
+  write `self.io_dict["out"]` paths directly.
 - Optional `prepare(self)`, called before the files are staged:
   - check the values of the properties (not the paths: `check_arguments()` already checks
     that the inputs and the directories of the outputs exist and warns about extensions
