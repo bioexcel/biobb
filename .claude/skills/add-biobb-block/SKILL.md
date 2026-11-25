@@ -46,6 +46,11 @@ encode that package's conventions (quote style, staging, container support). Fal
   `self.stage_io_dict` are the ones of the command (`/data/<name>` in a container, a file name
   with `chdir_sandbox`). Outputs written there are copied to the host by `launch()`; never
   write `self.io_dict["out"]` paths directly.
+- Temporary files and folders: `self.create_tmp_file(extension)` and `self.create_tmp_dir()`
+  (in the sandbox, or in `sandbox_path` before the staging and in blocks without sandbox;
+  removed by `launch()`), never `fu.create_unique_dir()` in the cwd. A file of the sandbox
+  that the command reads (ie: an instructions file) goes to the command as
+  `self.staged_path(host_path)`, the path the command uses.
 - Optional `prepare(self)`, called before the files are staged:
   - check the values of the properties (not the paths: `check_arguments()` already checks
     that the inputs and the directories of the outputs exist and warns about extensions
