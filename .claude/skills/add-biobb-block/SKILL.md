@@ -20,9 +20,12 @@ encode that package's conventions (quote style, staging, container support). Fal
 
 `biobb_<pkg>/biobb_<pkg>/<block>/<tool_name>.py`:
 
-- Class `ToolName(BiobbObject)`; module-level function `tool_name(...)` returning
-  `ToolName(**dict(locals())).launch()`; then `tool_name.__doc__ = ToolName.__doc__` and
-  `main = ToolName.get_main(tool_name, "<short description>")` + `if __name__ == "__main__": main()`.
+- Class `ToolName(BiobbObject)`. The module ends with `tool_name = launcher(ToolName)` (import
+  `launcher` with `BiobbObject` from `biobb_common.generic.biobb_object`): the launcher function, with
+  the signature and docstring of the class, so keep the `__init__` arguments typed. Then
+  `if __name__ == "__main__": ToolName.main()`, the command line, whose `-h` text is the title and
+  description lines of the docstring. Short flags other than `-i`/`-o`: class attribute
+  `custom_flags = {"output_trj_path": "-t"}`.
 - `__init__(self, <files>, properties: Optional[dict] = None, **kwargs)`: its first statement is
   `super().__init__(**locals())`, which builds `self.io_dict` from the arguments documented as
   input/output and sets one attribute per documented property with the default of the docstring
@@ -106,7 +109,7 @@ Docstring lines are long by design; do not reflow them for E501.
 
 - `biobb_<pkg>/biobb_<pkg>/<block>/__init__.py` — add the module to `__all__`
   (the generators only see modules listed here).
-- `setup.py` — `"<tool_name> = biobb_<pkg>.<block>.<tool_name>:main",` in `console_scripts`
+- `setup.py` — `"<tool_name> = biobb_<pkg>.<block>.<tool_name>:ToolName.main",` in `console_scripts`
   (some packages prefix the script name, follow the neighbours).
 - `biobb_<pkg>/biobb_<pkg>/docs/source/<block>.rst` — `automodule` section, alphabetical.
 - `biobb_<pkg>/biobb_<pkg>/json_schemas/biobb_<pkg>.json` — add the block entry
