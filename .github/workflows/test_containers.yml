@@ -93,10 +93,12 @@ jobs:
             elif [[ "$FILE" =~ ^${{ github.event.repository.name }}/([a-z][^/]+)/([^/]+)\.py$ ]]; then
               TOOL="${BASH_REMATCH[1]}"
               BASE="${BASH_REMATCH[2]}"
+              # Only the test folders that have container tests: pytest -k container exits with 5 (failure) when it
+              # selects no test, and with no folder selected the full container suite runs
               if [[ "$BASE" == "__init__" || "$BASE" == "common" ]]; then
                 # Run all container tests for this tool
                 TEST_DIR="${{ github.event.repository.name }}/test/unitests/test_${TOOL}"
-                [ -d "$TEST_DIR" ] && TESTS+=$'\n'"$TEST_DIR"
+                compgen -G "$TEST_DIR/test_*_container.py" > /dev/null && TESTS+=$'\n'"$TEST_DIR"
               else
                 # Run the matching container test file for this source file
                 TEST_FILE="${{ github.event.repository.name }}/test/unitests/test_${TOOL}/test_${BASE}_container.py"
@@ -104,7 +106,7 @@ jobs:
                   TESTS+=$'\n'"$TEST_FILE"
                 else
                   TEST_DIR="${{ github.event.repository.name }}/test/unitests/test_${TOOL}"
-                  [ -d "$TEST_DIR" ] && TESTS+=$'\n'"$TEST_DIR"
+                  compgen -G "$TEST_DIR/test_*_container.py" > /dev/null && TESTS+=$'\n'"$TEST_DIR"
                 fi
               fi
             fi
