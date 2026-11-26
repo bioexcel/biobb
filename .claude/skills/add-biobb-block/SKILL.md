@@ -40,9 +40,15 @@ encode that package's conventions (quote style, staging, container support). Fal
   signature and that call. No checks here: `launch()` calls `check_properties()` and
   `check_arguments()` (unknown properties, input files, output folders) with the logs open.
 - `run(self) -> None`, with no decorator: build `self.cmd` as a list from `self.stage_io_dict["in"][...]`
-  and `self.io_dict["out"][...]` → `run_biobb()`, and add the temporary files of the block to
+  and `self.stage_io_dict["out"][...]` → `run_biobb()`, and add the temporary files of the block to
   `self.tmp_files`. It returns nothing: `run_biobb()` sets `self.return_code`, and a block that
   fails without a command sets it (`self.return_code = 1; return`).
+- The command runs in the sandbox (in a container, in `container_volume_path`, where the sandbox
+  is mounted) and `self.stage_io_dict` gives the staged files by name: no `cd`, `PurePath(...).name`,
+  `os.chdir()` or volume paths in a block. A tool that resolves its paths from the folder it runs
+  in (ie: HADDOCK3, CP2K) runs in a folder of the sandbox with `self.run_biobb(cwd=host_folder)`.
+  Files that the tool writes in its working folder end up in the sandbox: read them from
+  `self.stage_io_dict["unique_dir"]`, and do not add them to `self.tmp_files` by name.
 - Never define `launch()`, import `launchlogger`, call `check_restart()`, `stage_files()`,
   `copy_to_host()`, `remove_tmp_files()` or the final `check_arguments()` in `run()`, nor return
   a value from `run()` (changed in biobb_common 5.4.0). `BiobbObject.launch()` is final:
@@ -54,9 +60,8 @@ encode that package's conventions (quote style, staging, container support). Fal
   removed: the sandbox is kept for debugging and listed in the log.
 - Python code of `run()` that reads or writes the staged files (ie: zip the topology, fix an
   output) uses `self.sandbox_file("<argument>")`, their path on the host: the paths of
-  `self.stage_io_dict` are the ones of the command (`/data/<name>` in a container, a file name
-  with `chdir_sandbox`). Outputs written there are copied to the host by `launch()`; never
-  write `self.io_dict["out"]` paths directly.
+  `self.stage_io_dict` are the ones of the command, relative to the sandbox. Outputs written
+  there are copied to the host by `launch()`; never write `self.io_dict["out"]` paths directly.
 - Temporary files and folders: `self.create_tmp_file(extension)` and `self.create_tmp_dir()` (`log=True` logs it)
   (in the sandbox, or in `sandbox_path` before the staging and in blocks without sandbox;
   removed by `launch()`), never `fu.create_unique_dir()` in the cwd. A file of the sandbox
