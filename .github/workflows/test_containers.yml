@@ -82,6 +82,7 @@ jobs:
           echo "${CHANGED_FILES:-(none)}"
 
           TESTS=""
+          FULL=""
           while IFS= read -r FILE; do
             [ -z "$FILE" ] && continue
             if [[ "$FILE" =~ ^${{ github.event.repository.name }}/test/unitests/test_[^/]+/test_[^/]+_container\.py$ ]]; then
@@ -90,27 +91,29 @@ jobs:
             elif [[ "$FILE" =~ ^${{ github.event.repository.name }}/test/unitests/test_[^/]+/test_[^/]+\.py$ ]]; then
               # Non-container test file change – not relevant for this workflow
               :
-            elif [[ "$FILE" =~ ^${{ github.event.repository.name }}/([a-z][^/]+)/([^/]+)\.py$ ]]; then
+            elif [[ "$FILE" =~ ^${{ github.event.repository.name }}/([a-z][^/]+)/(([^/]+/)*)([^/]+)\.py$ ]]; then
               TOOL="${BASH_REMATCH[1]}"
-              BASE="${BASH_REMATCH[2]}"
+              SUBDIR="${BASH_REMATCH[2]}"
+              BASE="${BASH_REMATCH[4]}"
+              TEST_DIR="${{ github.event.repository.name }}/test/unitests/test_${TOOL}"
+              TEST_FILE="$TEST_DIR/test_${BASE}_container.py"
               # Only the test folders that have container tests: pytest -k container exits with 5 (failure) when it
               # selects no test, and with no folder selected the full container suite runs
-              if [[ "$BASE" == "__init__" || "$BASE" == "common" ]]; then
-                # Run all container tests for this tool
-                TEST_DIR="${{ github.event.repository.name }}/test/unitests/test_${TOOL}"
-                compgen -G "$TEST_DIR/test_*_container.py" > /dev/null && TESTS+=$'\n'"$TEST_DIR"
-              else
+              if [[ "$TOOL" == "test" || "$TOOL" == "docs" ]]; then
+                :
+              elif [ ! -d "$TEST_DIR" ]; then
+                # No test folder named after the module folder (its tests are elsewhere): run the full container suite
+                FULL=1
+              elif [[ -z "$SUBDIR" && "$BASE" != "__init__" && "$BASE" != "common" && -f "$TEST_FILE" ]]; then
                 # Run the matching container test file for this source file
-                TEST_FILE="${{ github.event.repository.name }}/test/unitests/test_${TOOL}/test_${BASE}_container.py"
-                if [ -f "$TEST_FILE" ]; then
-                  TESTS+=$'\n'"$TEST_FILE"
-                else
-                  TEST_DIR="${{ github.event.repository.name }}/test/unitests/test_${TOOL}"
-                  compgen -G "$TEST_DIR/test_*_container.py" > /dev/null && TESTS+=$'\n'"$TEST_DIR"
-                fi
+                TESTS+=$'\n'"$TEST_FILE"
+              else
+                # Run all container tests for this tool (common code, modules in subfolders, no matching test file)
+                compgen -G "$TEST_DIR/test_*_container.py" > /dev/null && TESTS+=$'\n'"$TEST_DIR"
               fi
             fi
           done <<< "$CHANGED_FILES"
+          [ -n "$FULL" ] && TESTS=""
 
           TESTS=$(echo "$TESTS" | grep -v '^$' | sort -u | tr '\n' ' ' | xargs || echo "")
           echo "Test paths: ${TESTS:-(none detected – will run full container suite)}"
