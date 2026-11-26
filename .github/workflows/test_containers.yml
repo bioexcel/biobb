@@ -8,6 +8,8 @@ name: tests containers
 #       uses: bioexcel/biobb/.github/workflows/test_containers.yml@master
 #       with:
 #         extra-packages: prody
+#         # Pull requests: test with biobb_common master instead of the conda version of env.yaml
+#         biobb-common-ref: ${{ github.event_name == 'pull_request' && 'master' || '' }}
 #
 # The github context (repository, event, workspace) is the one of the calling package.
 
@@ -34,6 +36,10 @@ on:
         default: ""
       setup-script:
         description: Bash script run in the test environment before the tests (paths in conf.yml, big test files, runner settings)
+        type: string
+        default: ""
+      biobb-common-ref:
+        description: Git ref of bioexcel/biobb_common installed instead of the version of .github/env.yaml, for example master to test a package with the unreleased biobb_common
         type: string
         default: ""
 
@@ -154,6 +160,20 @@ jobs:
             pytest-html
             ${{ steps.env_packages.outputs.specs }}
             ${{ inputs.extra-packages }}
+
+      - name: Check out biobb_common ${{ inputs.biobb-common-ref }}
+        if: inputs.biobb-common-ref != ''
+        uses: actions/checkout@v4
+        with:
+          repository: bioexcel/biobb_common
+          ref: ${{ inputs.biobb-common-ref }}
+          path: biobb_common_git
+
+      - name: Install biobb_common ${{ inputs.biobb-common-ref }}
+        if: inputs.biobb-common-ref != ''
+        shell: bash -l {0}
+        # pip also installs the dependencies the conda package of env.yaml does not have yet
+        run: python -m pip install ./biobb_common_git
 
       - name: List installed package versions
         shell: bash -l {0}
