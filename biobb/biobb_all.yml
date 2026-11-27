@@ -15,7 +15,7 @@ dependencies:
   - biobb_flexserv>=5.3.0
   - biobb_godmd>=5.3.1
   - biobb_gromacs>=5.3.2
-  - biobb_haddock>=5.3.2
+  - biobb_haddock>=5.3.3
   - biobb_io>=5.3.2
   - biobb_mem>=5.3.1
   - biobb_model>=5.3.0

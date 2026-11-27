@@ -67,3 +67,12 @@
 [submodule "biobb/biobb_structure_checking"]
 	path = biobb/biobb_structure_checking
 	url = https://github.com/bioexcel/biobb_structure_checking
+[submodule "biobb/biobb_lsvs"]
+	path = biobb/biobb_lsvs
+	url = https://github.com/bioexcel/biobb_lsvs
+[submodule "biobb/biobb_mddb"]
+	path = biobb/biobb_mddb
+	url = https://github.com/bioexcel/biobb_mddb
+[submodule "biobb/biobb_template"]
+	path = biobb/biobb_template
+	url = https://github.com/bioexcel/biobb_template
