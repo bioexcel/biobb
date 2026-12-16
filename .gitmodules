@@ -76,3 +76,6 @@
 [submodule "biobb/biobb_template"]
 	path = biobb/biobb_template
 	url = https://github.com/bioexcel/biobb_template
+[submodule "biobb/biobb_mcp"]
+	path = biobb/biobb_mcp
+	url = https://github.com/bioexcel/biobb_mcp

@@ -57,6 +57,7 @@ The latest documentation of our BioBB collections can be found in our readthedoc
 - [biobb_structure_utils](http://biobb-structure-utils.readthedocs.io/en/latest/) [\[GitHub\]](https://github.com/bioexcel/biobb_structure_utils): Biobb_structure_utils is the Biobb module collection to modify or extract information from a PDB structure file.
 - [biobb_vs](https://biobb-vs.readthedocs.io/en/latest/) [\[GitHub\]](https://github.com/bioexcel/biobb_vs): Biobb_vs is the Biobb module collection to perform virtual screening studies.
 - biobb_adapters [\[GitHub\]](https://github.com/bioexcel/biobb_adapters): Biobb_adapters is the Biobb module collection to use the building blocks with several workflow managers.
+- biobb_mcp [\[GitHub\]](https://github.com/bioexcel/biobb_mcp): Biobb_mcp is an MCP server that lets AI assistants build runnable BioBB workflows (Jupyter notebooks or pure Python) from plain-language requests, using the metadata of all the BioBB packages and workflows.
 - [biobb_template](http://biobb-template.readthedocs.io/en/latest/) [\[GitHub\]](https://github.com/bioexcel/biobb_template): Boilerplate code and template examples to create your own Biobbs.
 
 More information of the BioBB collections available at the official website: [https://mmb.irbbarcelona.org/biobb/documentation/source](https://mmb.irbbarcelona.org/biobb/documentation/source)
@@ -68,6 +69,7 @@ More information of the BioBB collections available at the official website: [ht
 ## Workflows
 
 - All the workflows are available at the official website: [https://mmb.irbbarcelona.org/biobb/workflows](https://mmb.irbbarcelona.org/biobb/workflows) or in the [BioExcel GitHub](https://github.com/bioexcel/biobb_workflows) repository.
+- To build a new workflow, or adapt an existing one, with an AI assistant (Jupyter notebook or pure Python), connect it to the [BioBB MCP server](https://github.com/bioexcel/biobb_mcp).
 
 ## Claude Code skills
 
